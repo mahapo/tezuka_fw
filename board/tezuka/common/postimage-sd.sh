@@ -79,6 +79,13 @@ mkimage -A arm -O linux -T kernel -C lzma -a 0x8000 -e 0x8000 \
 cp "$BIN_DIR/$DTB_NAME" "$SDIMGDIR/devicetree.dtb"
 cp "$BIN_DIR/uboot-env.txt" "$SDIMGDIR/uEnv.txt"
 
+# Optional per-board additions to the card's uEnv.txt (later lines win on import).
+# libre uses this for a uenvcmd hook, see board/tezuka/libre/uEnv.append.
+if [ -f "$BOARD_DIR/uEnv.append" ]; then
+    printf '\n' >> "$SDIMGDIR/uEnv.txt"
+    cat "$BOARD_DIR/uEnv.append" >> "$SDIMGDIR/uEnv.txt"
+fi
+
 # sdroxide (package/sdroxide): too large for the ramdisk rootfs, so it's built
 # as an image (BINARIES_DIR) instead of a target install -- see sdroxide.mk.
 # Copied here onto the SD card's FAT partition itself, which
