@@ -1,0 +1,28 @@
+#!/bin/sh
+#
+# Shorter TCP retransmission timeout on the USB network.
+#
+# Segments get lost on the usb0 link a few times a minute under a sample
+# stream (TCPTimeouts/RetransSegs rise, no interface drops are counted). With
+# the kernel default (200 ms minimum, doubling) each loss stalls an iiod
+# stream for about 0.75 s and the AD936x DMA buffers overflow. With 5 ms the
+# stream usually recovers before they do. Measured on LibreSDR Rev.5 against
+# macOS (NCM): 3-10 stalls per minute at 5 MSPS before, 0-3 short ones after.
+
+case "$1" in
+  start)
+	r=$(ip route show dev usb0 2>/dev/null | grep "proto kernel" | head -1)
+	if [ -n "$r" ]; then
+		printf "Setting TCP rto_min on usb0: "
+		# $r is left unquoted on purpose: it is the route as a list of words
+		ip route change $r dev usb0 rto_min 5ms >/dev/null 2>&1 && echo "OK" || echo "FAIL"
+	fi
+	;;
+  stop|restart|reload)
+	;;
+  *)
+	echo "Usage: $0 {start|stop|restart}"
+	exit 1
+esac
+
+exit 0
